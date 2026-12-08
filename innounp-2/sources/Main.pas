@@ -1,3 +1,12 @@
+(* This file is part of the innounp package
+   ========================================
+   Copyright (C) 2004-2019 QuickeneR, 2009-2020 Ariman, 2020 - 2026 J. Rathlev
+
+   https://github.com/jrathlev/InnoUnpacker-Windows-GUI
+
+   last modified: November 2026
+*)
+
 unit Main;
 
 interface
@@ -35,6 +44,8 @@ const
   clPurple = TColors.Purple;
   clAqua = TColors.Aqua;
 
+  ZstrDllName = 'isunzstd.dll';
+
 type
   TAnsiStringList = System.Generics.Collections.TList<AnsiString>;
 
@@ -57,6 +68,8 @@ var
   StdOutputHandle: THandle;
   ConsoleFg : word = 7;
   ConsoleBg : word = 0;
+
+  DecompressorDLLHandle : HMODULE;
 
   WizardImages, WizardSmallImages: TAnsiStringList;
 //  WizardImages, WizardSmallImages: TStringList;
@@ -103,7 +116,6 @@ function AddFakeFile(const FileName : String; const FileContents : AnsiString;
 
 function FileContents(const Filename:string) : string;
 function ExtendPath(const FileName : string) : string;
-function IsRootPath (const Path : string) : boolean;
 function MakeDir(const Dir: String) : Boolean;
 
 function GetCustomMessage (const AText : string) : string;
@@ -451,7 +463,6 @@ begin
 end;
 
 { ------------------------------------------------------------------- }
-// Extend long file path
 function ExtendPath(const FileName : string) : string;
 const
   MaxPathLength = 248;  // limit from CreateDirectory (see Windsows SDK)
@@ -467,12 +478,6 @@ begin
   else Result:=FileName;                                                // leave unchanged
   end;
 
-// Check if Path is a root path (e.g. "C:\..")
-function IsRootPath (const Path : string) : boolean;
-begin
-  Result:=AnsiSameText(ExtractFileDrive(Path),ExcludeTrailingPathDelimiter(Path));
-  end;
-
 function MakeDir(const Dir : String) : Boolean;
 { Returns True if a new directory was created }
 var
@@ -484,7 +489,7 @@ begin
     raise Exception.Create(FmtSetupMessage(msgLastErrorMessage,
       [FmtSetupMessage1(msgErrorCreatingDir, Dir), IntToStr(ErrorCode),
        SysErrorMessage(ErrorCode)]));
-    end;
+  end;
 //  Result := False;
 //  Dir := RemoveBackslash(ExpandFilename(Dir));
 //  if (Dir = '') or (AnsiLastChar(Dir)^ = ':') or (ExtractFilePath(Dir) = Dir) then
@@ -723,4 +728,6 @@ begin
   end;
 end;
 
+initialization
+  DecompressorDLLHandle:=0;
 end.
